@@ -17,6 +17,8 @@ const STATES = {
   wandering: "wandering",
   chasing: "chasing",
   fleeing: "fleeing",
+  // Idea 1: creatures get dizzy after they escape.
+  dizzy: "dizzy",
 };
 
 let creatures = [];
@@ -53,12 +55,20 @@ function draw() {
   noStroke();
   fill(0);
   textSize(12);
-  text("move the mouse near them · click to scare them", 10, 20);
+  text(
+    "move the mouse near them · click to scare them · they bounce off walls",
+    10,
+    20,
+  );
 }
 
 function mousePressed() {
   for (let c of creatures) {
     if (dist(c.x, c.y, mouseX, mouseY) < 150) {
+      // Idea 1: being scared starts a run that bounces off the walls.
+      c.fleeVelocityX = null;
+      c.fleeVelocityY = null;
+      c.fleeBounces = 0;
       c.state = STATES.fleeing;
     }
   }
@@ -70,6 +80,9 @@ class Creature {
     this.y = y;
     this.personality = personality; // a Brave, a Timid, ... from personalities.js
     this.state = STATES.wandering;
+    this.fleeVelocityX = null;
+    this.fleeVelocityY = null;
+    this.fleeBounces = 0;
   }
 
   update(target) {
@@ -92,7 +105,17 @@ class Creature {
 
       case STATES.fleeing:
         this.personality.flee(this, target); // ask the personality
-        if (d > 200) {
+        // Idea 1: recover after bouncing off two walls.
+        if (this.fleeBounces >= 2) {
+          this.state = STATES.dizzy;
+        }
+        break;
+
+      case STATES.dizzy:
+        // Idea 1: stumble until there's a small chance to recover.
+        this.x += random(-4, 4);
+        this.y += random(-4, 4);
+        if (random() < 0.02) {
           this.state = STATES.wandering;
         }
         break;
@@ -114,6 +137,9 @@ class Creature {
     strokeWeight(1);
     if (this.state === STATES.fleeing) {
       fill(255, 90, 90);
+    } else if (this.state === STATES.dizzy) {
+      // Idea 1: pink makes dizzy creatures easy to spot.
+      fill(255, 160, 220);
     } else {
       fill(this.personality.color);
     }

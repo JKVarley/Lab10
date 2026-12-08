@@ -1,6 +1,6 @@
 // IAT 806 · Lab 10 starter · personalities.js
 // ------------------------------------------------------------
-// Everything that makes brave and timid creatures DIFFERENT
+// Everything that makes brave, timid, and shy creatures DIFFERENT
 // lives in this file. The Creature class doesn't know which
 // personality it has. It just asks it: "how do I chase?"
 //
@@ -24,9 +24,36 @@ class Personality {
   // run straight away from the target.
   // A personality can use this one, or write its own flee().
   flee(creature, target) {
-    let angle = atan2(creature.y - target.y, creature.x - target.x);
-    creature.x += cos(angle) * this.fleeSpeed;
-    creature.y += sin(angle) * this.fleeSpeed;
+    // Idea 1: choose a direction away from danger, then bounce off the walls.
+    if (creature.fleeVelocityX === null) {
+      let angle = atan2(creature.y - target.y, creature.x - target.x);
+      creature.fleeVelocityX = cos(angle) * this.fleeSpeed;
+      creature.fleeVelocityY = sin(angle) * this.fleeSpeed;
+    }
+
+    creature.x += creature.fleeVelocityX;
+    creature.y += creature.fleeVelocityY;
+
+    if (creature.x > width - 15) {
+      creature.x = width - 15;
+      creature.fleeVelocityX *= -1;
+      creature.fleeBounces++;
+    }
+    if (creature.x < 15) {
+      creature.x = 15;
+      creature.fleeVelocityX *= -1;
+      creature.fleeBounces++;
+    }
+    if (creature.y > height - 15) {
+      creature.y = height - 15;
+      creature.fleeVelocityY *= -1;
+      creature.fleeBounces++;
+    }
+    if (creature.y < 15) {
+      creature.y = 15;
+      creature.fleeVelocityY *= -1;
+      creature.fleeBounces++;
+    }
   }
 }
 
@@ -54,7 +81,22 @@ class Timid extends Personality {
   }
 }
 
+// Idea 3: Shy creatures chase, but stop when they get within 70 pixels.
+class Shy extends Personality {
+  constructor() {
+    super([180, 140, 255], 4);
+  }
+
+  chase(creature, target) {
+    if (dist(creature.x, creature.y, target.x, target.y) > 70) {
+      creature.x = lerp(creature.x, target.x, 0.03);
+      creature.y = lerp(creature.y, target.y, 0.03);
+    }
+  }
+}
+
 // the only place that lists every personality
 function randomPersonality() {
-  return random([new Brave(), new Timid()]);
+  // Idea 3: include Shy in the possible personality choices.
+  return random([new Brave(), new Timid(), new Shy()]);
 }
